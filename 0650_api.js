@@ -1,151 +1,125 @@
-function sort(){
-    let price=document.getElementById("price")
-    let title=document.getElementById("title")
-    if(price.checked){
-        document.getElementById('node_for_insert').innerHTML = '';
-        getResponce()}
+const productList = document.getElementById("node_for_insert");
+const searchInput = document.getElementById("search");
+const resultCount = document.getElementById("resultCount");
+const cartToast = document.getElementById("cartToast");
+const cartCount = document.getElementById("cartCount");
+const cartTotal = document.getElementById("cartTotal");
 
-    if(title.checked){
-        document.getElementById('node_for_insert').innerHTML = '';
-        getResponce1()}
+let products = [];
+
+function formatPrice(value) {
+    return new Intl.NumberFormat("ru-RU").format(value) + " ₽";
 }
 
-function search(){
-
-
-
-
-
-    if(price.checked){
-        document.getElementById('node_for_insert').innerHTML = '';
-        getResponce()}
-
-    if(title.checked){
-        document.getElementById('node_for_insert').innerHTML = '';
-        getResponce1()}
+function escapeHtml(value) {
+    const element = document.createElement("div");
+    element.textContent = value;
+    return element.innerHTML;
 }
 
-
-
-async function getResponce() {
-
-    let responce = await fetch("shop.json")
-
-    let content = await responce.text()
-    console.log(content)
-    content = JSON.parse(content)
-    content = content.splice(0, 11)
-    //content.sort()
-    console.log(content)
-    let key
-    /*for (key in content) {
-        console.log(content[key].id, content[key].title)
-        console.log(content[key])
-    }*/
-    content_price=content.sort((a, b) => a.price - b.price);
-
-    /*
-     products: []
-     filteredProducts: []
-     const query = this.searchQuery.toLowerCase();
-            this.filteredProducts = this.products.filter(product => {
-                return (
-                    product.title.toLowerCase().includes(query) ||
-                    product.description.toLowerCase().includes(query) ||
-                    product.price.toString().includes(query)
-                );
-            });
-    */
-   content_filter=[]
-    let word=document.getElementById('search').value.toLowerCase();
-   //let word = 'search'.toLowerCase();
-    content_filter= content_price.filter((product) =>{
-        return (
-                    product.title.toLowerCase().includes(word) ||
-                    product.description.toLowerCase().includes(word) ||
-                    product.price.toString().includes(word)
-                );
-
-    });
-    console.log(content_filter);
-
-    let node_for_insert = document.getElementById("node_for_insert")
-    //node_for_insert.innerHTML='';
-    for (key in content_filter) {
-                node_for_insert.innerHTML += `
-                <li style="width: 310px" class="d-flex flex-column m-1 p-1 border bg-body">
-                <img style="width: 180px" class="align-self-center" src=${content_filter[key].img}>
-                <h5 class="card-title">${content_filter[key].title}</h5>
-                <p class="card-text">${content_filter[key].description}. Цена ${content_filter[key].price} р.</p>
-                <input type="hidden" name= "vendor_code" value=${content_filter[key].vendor_code}>
-                <p class="card-text" >!!Заказать!! <input class="w-25" type="text" value="0" name="check"></p>
-                </li>
-                        `
-            }
-
+async function loadProducts() {
+    try {
+        const response = await fetch("shop.json");
+        if (!response.ok) throw new Error("Не удалось загрузить каталог");
+        products = await response.json();
+        renderProducts();
+    } catch (error) {
+        productList.innerHTML = '<li class="empty-state"><p>Не удалось загрузить товары</p></li>';
+        resultCount.textContent = "Ошибка загрузки";
+    }
 }
-async function getResponce1() {
-   // let responce = await fetch("https://my-json-server.typicode.com/typicode/demo/posts")
-    //let responce = await fetch("https://vmarshirov.github.io/g06u28/030_js/data/0620.json")
-    //let responce = await fetch("http://185.182.111.214:7628/tmp/g06u28.txt_api.json")
-//    let responce = await fetch("shop.json")
-    let responce = await fetch("shop.json")
 
-    let content = await responce.text()
-    console.log(content)
-    content = JSON.parse(content)
-    content = content.splice(0, 11)
-    //content.sort()
-    console.log(content)
-    let key
-    /*for (key in content) {
-        console.log(content[key].id, content[key].title)
-        console.log(content[key])
-    }*/
+function getVisibleProducts() {
+    const query = searchInput.value.trim().toLowerCase();
+    const sortByPrice = document.getElementById("price").checked;
+    const visible = products.filter((product) => (
+        product.title.toLowerCase().includes(query) ||
+        (product.description || "").toLowerCase().includes(query) ||
+        product.price.toString().includes(query)
+    ));
 
-    // sort by name
-    content_title=content.sort((a, b) => {
-    const nameA = a.title.toUpperCase(); // ignore upper and lowercase
-    const nameB = b.title.toUpperCase(); // ignore upper and lowercase
-      if (nameA < nameB) {
-        return -1;
-      }
-      if (nameA > nameB) {
-        return 1;
-      }
+    return visible.sort((a, b) => sortByPrice
+        ? a.price - b.price
+        : a.title.localeCompare(b.title, "ru", { sensitivity: "base" }));
+}
 
-      // names must be equal
-      return 0;
+function renderProducts() {
+    const visible = getVisibleProducts();
+    resultCount.textContent = visible.length === 1
+        ? "Найден 1 товар"
+        : `Найдено товаров: ${visible.length}`;
+
+    if (!visible.length) {
+        productList.innerHTML = '<li class="empty-state"><p>По вашему запросу товаров не найдено</p></li>';
+        return;
+    }
+
+    productList.innerHTML = visible.map((product) => `
+        <li class="product-card">
+            <div class="product-image">
+                <img src="${escapeHtml(product.img)}" alt="${escapeHtml(product.title)}">
+            </div>
+            <div class="product-info">
+                <h2>${escapeHtml(product.title)}</h2>
+                <p class="product-description">${escapeHtml(product.description || "Качественный товар для повседневного использования.")}</p>
+                <div class="product-bottom">
+                    <span class="product-price">${formatPrice(product.price)}</span>
+                    <div class="quantity-control" data-price="${product.price}" aria-label="Количество для ${escapeHtml(product.title)}">
+                        <button type="button" data-action="minus" aria-label="Уменьшить количество">−</button>
+                        <input type="number" min="0" value="0" data-vendor="${escapeHtml(product.vendor_code)}" aria-label="Количество">
+                        <button type="button" data-action="plus" aria-label="Увеличить количество">+</button>
+                    </div>
+                </div>
+            </div>
+        </li>
+    `).join("");
+}
+
+function updateCart() {
+    let count = 0;
+    let total = 0;
+
+    document.querySelectorAll(".quantity-control").forEach((control) => {
+        const input = control.querySelector("input");
+        const quantity = Math.max(0, Number.parseInt(input.value, 10) || 0);
+        count += quantity;
+        total += quantity * Number(control.dataset.price);
     });
 
-
-    content_filter=[]
-    let word=document.getElementById('search').value.toLowerCase();
-   //let word = 'search'.toLowerCase();
-    content_filter= content_title.filter((product) =>{
-        return (
-                    product.title.toLowerCase().includes(word) ||
-                    product.description.toLowerCase().includes(word) ||
-                    product.price.toString().includes(word)
-                );
-
-    });
-    console.log(content_filter);
-
-    //node_for_insert.innerHTML='';
-    let node_for_insert = document.getElementById("node_for_insert")
-    for (key in content_filter) {
-                node_for_insert.innerHTML += `
-                <li style="width: 310px" class="d-flex flex-column m-1 p-1 border bg-body">
-                <img style="width: 180px" class="align-self-center" src=${content_filter[key].img}>
-                <h5 class="card-title">${content_filter[key].title}</h5>
-                <p class="card-text">${content_filter[key].description}. Цена ${content_filter[key].price} р.</p>
-                <input type="hidden" name= "vendor_code" value=${content_filter[key].vendor_code}>
-                <p class="card-text" >Заказать <input class="w-25" type="checkbox" name="check" value="0" onClick='this.value = this.checked ? 1 : 0'></p>
-                </li>
-                        `
-            }
-
+    cartCount.textContent = count;
+    cartTotal.textContent = formatPrice(total);
+    cartToast.classList.toggle("visible", count > 0);
 }
 
-sort()
+searchInput.addEventListener("input", renderProducts);
+document.querySelectorAll('input[name="sort"]').forEach((radio) => {
+    radio.addEventListener("change", renderProducts);
+});
+
+productList.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+    const control = button.closest(".quantity-control");
+    const input = control.querySelector("input");
+    const current = Number.parseInt(input.value, 10) || 0;
+    input.value = button.dataset.action === "plus"
+        ? current + 1
+        : Math.max(0, current - 1);
+    updateCart();
+});
+
+productList.addEventListener("change", (event) => {
+    if (event.target.matches(".quantity-control input")) {
+        event.target.value = Math.max(0, Number.parseInt(event.target.value, 10) || 0);
+        updateCart();
+    }
+});
+
+document.getElementById("clearCart").addEventListener("click", () => {
+    document.querySelectorAll(".quantity-control input").forEach((input) => {
+        input.value = 0;
+    });
+    updateCart();
+});
+
+loadProducts();
