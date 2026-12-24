@@ -347,8 +347,8 @@ body {
 
 .cart-toast {
     position: fixed;
+    top: 90px;
     right: 24px;
-    bottom: 24px;
     z-index: 30;
     min-width: 270px;
     display: flex;
@@ -362,7 +362,7 @@ body {
     background: var(--ink);
     box-shadow: 0 16px 45px rgba(27, 27, 31, 0.24);
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(-12px);
     pointer-events: none;
     transition: 0.25s;
 }
@@ -472,8 +472,8 @@ body {
     }
 
     .cart-toast {
+        top: 76px;
         right: 12px;
-        bottom: 12px;
         left: 12px;
     }
 }
